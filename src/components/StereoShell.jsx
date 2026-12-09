@@ -30,13 +30,16 @@ function StereoShell({
         className="relative h-[240px] w-[780px] shrink-0"
         style={{ width: `${780 * scale}px`, height: `${240 * scale}px` }}
       >
+        
         <div
           className={`unit-shell absolute left-0 top-0 h-[240px] w-[780px] ${!state.on ? 'off' : ''} ${state.dim ? 'dim' : ''} ${state.doff ? 'doff' : ''}`}
           ref={unitRef}
           style={{ transform: `scale(${scale})`, transformOrigin: '0 0' }}
         >
+          
           <div className="a face" />
           <div className="a wedge" />
+
           <LeftControls
             actions={actions}
             knobRotation={knobRotation}
@@ -46,6 +49,7 @@ function StereoShell({
             toggleDimmer={toggleDimmer}
             turnKnob={turnKnob}
           />
+
           <StereoDisplay
             canvasRef={canvasRef}
             marquee={marquee}
@@ -55,9 +59,13 @@ function StereoShell({
             state={state}
             timeRef={timeRef}
           />
+          
           <UsbPorts fileInputRef={fileInputRef} flash={flash} state={state} tick={tick} />
           <TransportControls actions={actions} state={state} tick={tick} />
+
         </div>
+
+
       </div>
     </>
   )

@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 
-function ControlButton({ shape, action, label, longAction, position, children, active, red = false, tick }) {
+function ControlButton({ shape, action, label, longAction, position, children, active, red = false, tick, className, align}) {
   const timer = useRef()
   const longPressed = useRef(false)
 
@@ -13,29 +13,31 @@ function ControlButton({ shape, action, label, longAction, position, children, a
   }
 
   return (
-    <button
-      aria-label={label}
-      className={`a ${red ? 'rb' : 'bb'}${active ? ' on' : ''} ${shape}`}
-      onPointerCancel={finishPress}
-      onPointerDown={(event) => {
-        event.preventDefault()
-        event.currentTarget.classList.add('down')
-        longPressed.current = false
-        tick(10)
-        if (longAction) {
-          timer.current = setTimeout(() => {
-            longPressed.current = true
-            longAction()
-          }, 700)
-        }
-      }}
-      onPointerLeave={finishPress}
-      onPointerUp={finishPress}
-      style={position}
-      type="button"
-    >
-      {children}
-    </button>
+    <div className={`a button-glow${red ? ' button-glow-red' : ''} ${className}`} style={position}>
+      <button
+        aria-label={label}
+        className={`${red ? 'rb' : 'bb'}${active ? ' on' : ''}${shape ? ` ${shape}` : ''} ${align}`}
+        onPointerCancel={finishPress}
+        onPointerDown={(event) => {
+          event.preventDefault()
+          event.currentTarget.classList.add('down')
+          longPressed.current = false
+          tick(10)
+          if (longAction) {
+            timer.current = setTimeout(() => {
+              longPressed.current = true
+              longAction()
+            }, 700)
+          }
+        }}
+        onPointerLeave={finishPress}
+        onPointerUp={finishPress}
+        style={{ height: '100%', width: '100%' }}
+        type="button"
+      >
+        {children}
+      </button>
+    </div>
   )
 }
 

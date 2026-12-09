@@ -381,6 +381,8 @@ function App() {
       const analyser = analyserRef.current
       const data = audioDataRef.current
       const audio = audioRef.current
+      const columnWidth = canvas.width / 34
+      const rowHeight = canvas.height / 6
       const playing = Boolean(state.on && audio && !audio.paused && analyser && state.src === 'USB')
       let bass = 0
 
@@ -426,7 +428,12 @@ function App() {
           for (let row = 0; row < 6; row += 1) {
             const lit = row < litSegments || (row === peakSegment && peakRef.current[column] > 0.05)
             context.fillStyle = lit ? '#f4f6ff' : 'rgba(255,255,255,.08)'
-            context.fillRect(column * 15, (5 - row) * 12, 12, 9)
+            context.fillRect(
+              column * columnWidth,
+              (5 - row) * rowHeight,
+              columnWidth * 0.8,
+              rowHeight * 0.75,
+            )
           }
         }
       }
@@ -490,10 +497,13 @@ function App() {
         turnKnob={turnKnob}
         unitRef={unitRef}
       />
+      <p className='pt-10 text-white font-mono'>
+        Rotate knob to control volume. Try holding the buttons. 
+      </p>
       <p className="mt-[18px] max-w-[560px] px-3 text-center text-[13px] leading-[1.5] text-[var(--hint)]">
-        Click the USB port to load MP3s. Drag or scroll the knob for volume, click it to mute.
-        {' '}1/2 seek, 3 Mixtrax lights, 4 play, 5 shuffle, 6 repeat, iPod toggles S.Rtrv,
-        {' '}BAND cycles EQ, search opens the track list, hold SRC to power off.
+        Open source under MIT.
+        <br />
+        by <a href="https://www.github.com/arjc"><u>Arjun</u></a>
       </p>
       <input
         accept="audio/*,.mp3"

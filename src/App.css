@@ -57,9 +57,9 @@ body {
   left: 138px;
   top: 34px;
   width: 104px;
-  height: 68px;
+  height: 180px;
   background: linear-gradient(135deg, #fafafc, #a4a4aa 45%, #e4e4e8 70%, #85858a);
-  clip-path: polygon(0 34%, 34% 0, 72% 0, 100% 56%, 100% 100%, 80% 100%, 44% 60%);
+  clip-path: polygon(75% 0%, 100% 50%, 75% 100%, 0% 100%, 25% 50%, 0% 0%);
   filter: drop-shadow(0 2px 2px #000);
 }
 
@@ -68,6 +68,15 @@ body {
   border-radius: 16px;
   background: linear-gradient(180deg, #3a3a3d 0, #121214 7%, #060607 50%, #0f0f10 100%);
   box-shadow: 0 40px 60px -10px #000c, 0 0 0 1px #000, inset 0 1px 0 #8a8a90, inset 0 -2px 2px #555, inset 0 0 0 3px #0a0a0b;
+}
+
+.button-glow {
+  height: 20px;
+  filter: drop-shadow(0 0 4px rgb(255 40 30 / calc(45% + var(--g) * 50%))) drop-shadow(0 3px 3px #000);
+}
+
+.button-glow-red {
+  filter: drop-shadow(0 0 5px rgb(255 30 20 / calc(55% + var(--g) * 40%))) drop-shadow(0 4px 4px #000);
 }
 
 .rb {
@@ -82,7 +91,7 @@ body {
   font: 700 11px Arial, sans-serif;
   text-shadow: 0 0 6px #f22;
   cursor: pointer;
-  box-shadow: 0 0 calc(5px + var(--g) * 14px) rgb(255 30 20 / calc(55% + var(--g) * 40%)), inset 0 1px 0 rgb(255 160 150 / 55%), inset 0 -5px 6px rgb(0 0 0 / 70%), 0 4px 4px #000;
+  box-shadow: inset 0 1px 0 rgb(255 160 150 / 55%), inset 0 -5px 6px rgb(0 0 0 / 70%);
   transition: transform 50ms, box-shadow 50ms;
 }
 
@@ -98,7 +107,7 @@ body {
   color: #ffe3df;
   font: 700 12px Arial, sans-serif;
   cursor: pointer;
-  box-shadow: 0 0 calc(4px + var(--g) * 14px) rgb(255 40 30 / calc(45% + var(--g) * 50%)), inset 0 1px 0 rgb(255 190 180 / 80%), inset 0 -3px 4px rgb(60 0 0 / 60%), 0 3px 3px #000;
+  box-shadow: inset 0 1px 0 rgb(255 190 180 / 80%), inset 0 -3px 4px rgb(60 0 0 / 60%);
   transition: transform 50ms;
 }
 
@@ -115,7 +124,7 @@ body {
 .rb.down,
 .bb.down {
   transform: translateY(2px) scale(.98);
-  box-shadow: 0 0 5px rgb(255 30 20 / 90%), inset 0 3px 6px #000, 0 1px 1px #000;
+  box-shadow: inset 0 3px 6px #000;
 }
 
 .sm {
@@ -191,10 +200,10 @@ body {
 }
 
 .glass {
-  left: 322px;
-  top: 32px;
-  width: 352px;
-  height: 138px;
+  left: 299px;
+  top: 37px;
+  width: 367px;
+  height: 125px;
   border-radius: 7px;
   background: linear-gradient(180deg, #25262b, #0c0c0e 60%);
   box-shadow: inset 0 0 0 1px #3a3a40, inset 0 3px 8px #000, 0 1px 0 rgb(255 255 255 / 18%);
@@ -202,11 +211,11 @@ body {
 
 .gloss {
   z-index: 4;
-  left: 322px;
-  top: 32px;
-  width: 352px;
-  height: 138px;
-  border-radius: 7px;
+  left: 299px;
+  top: 37px;
+  width: 367px;
+  height: 123px;
+  border-radius: 8px;
   background: linear-gradient(112deg, rgb(255 255 255 / 13%) 0, rgb(255 255 255 / 4%) 42%, transparent 42.3%), linear-gradient(180deg, rgb(255 255 255 / 10%), transparent 22%);
   pointer-events: none;
 }
@@ -215,16 +224,16 @@ body {
   color: #e8e8ec;
   font: italic 700 15px "Trebuchet MS", Arial, sans-serif;
   letter-spacing: .3px;
-  text-shadow: 0 0 1px #fff;
+  /* text-shadow: 0 0 1px #fff; */
 }
 
 .lcd {
   overflow: hidden;
-  left: 334px;
-  top: 84px;
-  width: 300px;
-  height: 78px;
-  border-radius: 3px;
+  left: 300px;
+  top: 38px;
+  width: 365px;
+  height: 122px;
+  border-radius: 7px;
   background: #04050a;
   box-shadow: inset 0 0 12px #000, 0 0 0 2px #15161a, 0 1px 0 2px #2c2c32;
 }
@@ -265,12 +274,16 @@ body {
   box-shadow: none;
 }
 
+.off .button-glow {
+  filter: none;
+}
+
 #spec {
   position: absolute;
   left: 40px;
-  top: 3px;
-  width: 170px;
-  height: 28px;
+  top: 5px;
+  width: 245px;
+  height: 45px;
   filter: drop-shadow(0 0 3px rgb(190 210 255 / 80%));
 }
 
@@ -294,7 +307,7 @@ body {
 
 #inds {
   position: absolute;
-  left: 216px;
+  left: 293px;
   top: 8px;
   display: flex;
   align-items: center;
@@ -318,16 +331,16 @@ body {
   overflow: hidden;
   display: flex;
   left: 12px;
-  top: 34px;
-  width: 276px;
-  height: 38px;
+  top: 58px;
+  width: 341px;
+  height: 55px;
   align-items: center;
 }
 
 #tx {
   display: inline-block;
   color: #f7f9ff;
-  font: 30px/1 DotGothic16, "Courier New", monospace;
+  font: 42px/1 DotGothic16, "Courier New", monospace;
   letter-spacing: 1px;
   text-shadow: 0 0 6px rgb(170 195 255 / 90%), 0 0 1px #fff;
   white-space: nowrap;
@@ -335,7 +348,7 @@ body {
 }
 
 @keyframes lcd-scroll {
-  from { transform: translateX(276px); }
+  from { transform: translateX(341px); }
   to { transform: translateX(-100%); }
 }
 
@@ -345,35 +358,48 @@ body {
   top: 72px;
   width: 58px;
   height: 82px;
+  overflow: hidden;
   padding: 0;
-  border: 0;
+  border: 1px solid #b7b9be;
   border-radius: 4px;
-  background: linear-gradient(135deg, #f0f0f3, #7c7c82 50%, #d6d6da);
-  box-shadow: 0 2px 3px #000, inset 0 0 0 1px #fff9;
+  background: linear-gradient(135deg, #f4f5f7 0%, #777a80 24%, #d9dade 47%, #676a70 72%, #c4c6ca 100%);
+  box-shadow: 0 3px 6px #000b, inset 0 0 0 1px #fff9, inset 0 0 0 3px #42444a;
   cursor: pointer;
-  transition: transform 80ms;
+  transition: transform 80ms, filter 120ms;
 }
 
 .usb-port:active {
   transform: translateX(-1px) scale(.99);
+  filter: brightness(.9);
 }
 
 .usb-port i {
   position: absolute;
-  inset: 5px;
+  inset: 4px;
+  overflow: hidden;
+  border: 1px solid #24262b;
   border-radius: 2px;
-  background: linear-gradient(90deg, #d8d8dc, #fff 30%, #f4f4f6);
-  box-shadow: inset 0 0 6px #0007, inset 1px 1px 0 #fff;
+  background: linear-gradient(145deg, #17191d 0%, #07080a 38%, #010102 72%, #111317 100%);
+  box-shadow: inset 0 0 9px #000, inset 1px 1px 0 rgb(255 255 255 / 22%), 0 0 0 1px #777a80;
+}
+
+.usb-port i::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 34%), rgb(255 255 255 / 9%) 8%, transparent 25%), linear-gradient(110deg, rgb(255 255 255 / 11%), transparent 35%);
+  content: "";
+  pointer-events: none;
 }
 
 .usb-port b {
   position: absolute;
   top: 50%;
-  left: 8px;
+  left: 7px;
   margin-top: -6px;
   border: 6px solid transparent;
   border-right: 0;
-  border-left: 9px solid #111;
+  border-left: 9px solid #e6e9ed;
+  filter: drop-shadow(0 0 2px rgb(255 255 255 / 65%));
 }
 
 .aux {
@@ -415,6 +441,9 @@ button:focus-visible,
 .poly {
   clip-path: polygon(25% 0%, 100% 0%, 75% 100%, 0% 100%);
 }
+.polyright{
+  clip-path: polygon(0% 0%, 75% 0%, 100% 50%, 75% 100%, 0% 100%);
+}
 .shape-shad{
-  filter: drop-shadow(-1px 6px 30px rgba(255, 255, 0, 0.5));
+  filter: drop-shadow(-1px 6px 30px rgba(255, 13, 0, 0.5));
 }

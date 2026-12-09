@@ -2,13 +2,14 @@ function StereoDisplay({ state, canvasRef, timeRef, marquee, marqueeDuration, ma
   return (
     <>
       <div className="a glass" />
-      <div className="a logo" style={{ left: 350, top: 58 }}>Jiboneer</div>
-      <div className="a sm" style={{ left: 593, top: 62, fontSize: 9, letterSpacing: '.5px', fontWeight: 700 }}>MIXTRAX</div>
-      <div className="a sm" style={{ left: 672, top: 54, fontSize: 7.5, color: '#cfcfd4' }}>MVH-X179UI</div>
+      <div className="a logo" style={{ left: 350, top: 3 }}>JiBoneer</div>
+      {/* <div className="a sm" style={{ left: 593, top: 62, fontSize: 9, letterSpacing: '.5px', fontWeight: 700 }}>MIXTRAX</div> */}
+      <div className="a sm" style={{ left: 700, top: 10, fontSize: 7.5, color: '#cfcfd4' }}>EVR-STDTDTBT</div>
       <div className="a lcd">
-        <div className="lcdc">
+        {/* //speana */}
+        <div className="lcdc"> 
           <div id="tm" ref={timeRef} />
-          <canvas aria-label="Audio spectrum analyzer" height="72" id="spec" ref={canvasRef} width="510" />
+          <canvas aria-label="Audio spectrum analyzer" height="90" id="spec" ref={canvasRef} width="490" />
           <div id="inds">
             <span className={`ind box${state.sr ? ' on' : ''}`}>S.Rtrv</span>
             <svg className={`ind${state.rep ? ' on' : ''}`} height="12" width="15"><use href="#rep" /></svg>
