@@ -1,17 +1,23 @@
-# React + Vite
+# JIBONEER
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A skeumorphic and relaistic pioneer lookalike car stereo audio player component.
 
-Currently, two official plugins are available:
+![Demo](public/demo.png)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-## React Compiler
+Q42026 Features:-
+Vaccum fluracent Matrix display [initially 16 segment lookalike]
+Speana bars for all mids highs and low shelfs
+MIXTRAX dimmer glow on low frequencies keeping rythm
+Hold buttons just like the real car stero
+EQ change including pioneer todoroki eqs and tuning 
+display glow and fade effects using vanila css bezier curves
+Random, repeat etc.
+Select a music folder to load its supported audio files as a playlist; playback advances through the folder automatically.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+[future plans]
+online streaming including spotify via aux when we press src
+Search function for indexing
+actual npm package
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-# Jiboneer
+TO BE: A react componen which anyone can use in their projects

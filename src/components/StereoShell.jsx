@@ -15,6 +15,7 @@ function StereoShell({
   marqueeRef,
   marqueeWindowRef,
   powerOff,
+  rotated,
   scale,
   state,
   tick,
@@ -27,14 +28,22 @@ function StereoShell({
     <>
       <StereoSymbols />
       <div
-        className="relative h-[240px] w-[780px] shrink-0"
-        style={{ width: `${780 * scale}px`, height: `${240 * scale}px` }}
+        className="relative shrink-0"
+        style={{
+          width: `${(rotated ? 240 : 780) * scale}px`,
+          height: `${(rotated ? 780 : 240) * scale}px`,
+        }}
       >
         
         <div
-          className={`unit-shell absolute left-0 top-0 h-[240px] w-[780px] ${!state.on ? 'off' : ''} ${state.dim ? 'dim' : ''} ${state.doff ? 'doff' : ''}`}
+          className={`unit-shell absolute h-[240px] w-[780px] ${rotated ? 'left-1/2 top-1/2' : 'left-0 top-0'} ${!state.on ? 'off' : ''} ${state.dim ? 'dim' : ''} ${state.doff ? 'doff' : ''}`}
           ref={unitRef}
-          style={{ transform: `scale(${scale})`, transformOrigin: '0 0' }}
+          style={{
+            transform: rotated
+              ? `translate(-50%, -50%) rotate(90deg) scale(${scale})`
+              : `scale(${scale})`,
+            transformOrigin: rotated ? 'center center' : '0 0',
+          }}
         >
           
           <div className="a face" />

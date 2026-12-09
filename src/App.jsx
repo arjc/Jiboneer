@@ -7,9 +7,17 @@ const EQ_NAMES = ['FLAT', 'POWERFUL', 'VOCAL', 'NATURAL', 'TODOROKI']
 const EQ_VALUES = [[0, 0, 0], [6, -1, 3], [-2, 4, 2], [3, 0, 2], [1, 2, 3]]
 const AUDIO_FILE = /\.(mp3|wav|ogg|m4a|flac|aac)$/i
 
+function getStereoLayout() {
+  const rotated = window.matchMedia('(max-width: 640px) and (orientation: portrait)').matches
+  const scale = rotated
+    ? Math.min(1.7, (window.innerHeight - 24) / 780, (window.innerWidth - 24) / 240)
+    : Math.min(1.7, (window.innerWidth - 24) / 780)
+  return { rotated, scale }
+}
+
 function App() {
   const [revision, repaint] = useReducer((value) => value + 1, 0)
-  const [scale, setScale] = useState(() => Math.min(1.7, (window.innerWidth - 24) / 780))
+  const [stereoLayout, setStereoLayout] = useState(getStereoLayout)
   const [knobRotation, setKnobRotation] = useState(0)
   const [marquee, setMarquee] = useState('')
   const [marqueeDuration, setMarqueeDuration] = useState(0)
@@ -163,7 +171,13 @@ function App() {
   }, [update])
 
   const loadFiles = useCallback((files) => {
-    const usable = files.filter((file) => /audio/i.test(file.type) || AUDIO_FILE.test(file.name))
+    const usable = files
+      .filter((file) => /audio/i.test(file.type) || AUDIO_FILE.test(file.name))
+      .sort((a, b) => {
+        const pathA = a.webkitRelativePath || a.name
+        const pathB = b.webkitRelativePath || b.name
+        return pathA.localeCompare(pathB, undefined, { numeric: true, sensitivity: 'base' })
+      })
     if (!usable.length) {
       flash('NO FILES')
       return
@@ -365,9 +379,13 @@ function App() {
   }, [initializeAudio, loadFiles, nextIndex, playTrack])
 
   useEffect(() => {
-    const resize = () => setScale(Math.min(1.7, (window.innerWidth - 24) / 780))
+    const resize = () => setStereoLayout(getStereoLayout())
     window.addEventListener('resize', resize)
-    return () => window.removeEventListener('resize', resize)
+    window.addEventListener('orientationchange', resize)
+    return () => {
+      window.removeEventListener('resize', resize)
+      window.removeEventListener('orientationchange', resize)
+    }
   }, [])
 
   useEffect(() => {
@@ -489,7 +507,8 @@ function App() {
         marqueeRef={marqueeRef}
         marqueeWindowRef={marqueeWindowRef}
         powerOff={() => power(0)}
-        scale={scale}
+        rotated={stereoLayout.rotated}
+        scale={stereoLayout.scale}
         state={state}
         tick={tick}
         timeRef={timeRef}
@@ -498,7 +517,7 @@ function App() {
         unitRef={unitRef}
       />
       <p className='pt-10 text-white font-mono'>
-        Rotate knob to control volume. Try holding the buttons. 
+        Click usb flap on right to import folder. <br /> Rotate knob to control volume. <br /> Try holding the buttons.
       </p>
       <p className="mt-[18px] max-w-[560px] px-3 text-center text-[13px] leading-[1.5] text-[var(--hint)]">
         Open source under MIT.
@@ -507,6 +526,7 @@ function App() {
       </p>
       <input
         accept="audio/*,.mp3"
+        directory=""
         hidden
         multiple
         onChange={(event) => {
@@ -515,6 +535,7 @@ function App() {
         }}
         ref={fileInputRef}
         type="file"
+        webkitdirectory=""
       />
       <audio ref={audioRef} />
       <span className="sr-only">{trackName}</span>

@@ -2,7 +2,7 @@ function UsbPorts({ state, tick, flash, fileInputRef }) {
   return (
     <>
       <button
-        aria-label="Load audio files"
+        aria-label="Load music folder"
         className="a usb-port ml-5"
         id="usb"
         onClick={() => {
@@ -11,7 +11,7 @@ function UsbPorts({ state, tick, flash, fileInputRef }) {
             fileInputRef.current?.click()
           } else flash('')
         }}
-        title="USB port: click to load audio files"
+        title="USB port: click to load a folder of music"
         type="button"
       >
         <i /><b />
