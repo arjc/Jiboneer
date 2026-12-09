@@ -429,10 +429,10 @@ function App() {
             const lit = row < litSegments || (row === peakSegment && peakRef.current[column] > 0.05)
             context.fillStyle = lit ? '#f4f6ff' : 'rgba(255,255,255,.08)'
             context.fillRect(
-              column * columnWidth,
-              (5 - row) * rowHeight,
-              columnWidth * 0.8,
-              rowHeight * 0.75,
+              column * columnWidth + columnWidth * 0.12,
+              (5 - row) * rowHeight + rowHeight * 0.08,
+              columnWidth * 0.76,
+              rowHeight * 0.84,
             )
           }
         }

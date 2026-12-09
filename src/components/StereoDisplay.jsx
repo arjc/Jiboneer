@@ -9,7 +9,7 @@ function StereoDisplay({ state, canvasRef, timeRef, marquee, marqueeDuration, ma
         {/* //speana */}
         <div className="lcdc"> 
           <div id="tm" ref={timeRef} />
-          <canvas aria-label="Audio spectrum analyzer" height="90" id="spec" ref={canvasRef} width="490" />
+          <canvas aria-label="Audio spectrum analyzer" height="80" id="spec" ref={canvasRef} width="750" />
           <div id="inds">
             <span className={`ind box${state.sr ? ' on' : ''}`}>S.Rtrv</span>
             <svg className={`ind${state.rep ? ' on' : ''}`} height="12" width="15"><use href="#rep" /></svg>

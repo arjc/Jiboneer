@@ -201,9 +201,9 @@ body {
 
 .glass {
   left: 299px;
-  top: 37px;
+  top: 55px;
   width: 367px;
-  height: 125px;
+  height: 107px;
   border-radius: 7px;
   background: linear-gradient(180deg, #25262b, #0c0c0e 60%);
   box-shadow: inset 0 0 0 1px #3a3a40, inset 0 3px 8px #000, 0 1px 0 rgb(255 255 255 / 18%);
@@ -212,9 +212,9 @@ body {
 .gloss {
   z-index: 4;
   left: 299px;
-  top: 37px;
+  top: 56px;
   width: 367px;
-  height: 123px;
+  height: 104px;
   border-radius: 8px;
   background: linear-gradient(112deg, rgb(255 255 255 / 13%) 0, rgb(255 255 255 / 4%) 42%, transparent 42.3%), linear-gradient(180deg, rgb(255 255 255 / 10%), transparent 22%);
   pointer-events: none;
@@ -230,9 +230,9 @@ body {
 .lcd {
   overflow: hidden;
   left: 300px;
-  top: 38px;
+  top: 56px;
   width: 365px;
-  height: 122px;
+  height: 104px;
   border-radius: 7px;
   background: #04050a;
   box-shadow: inset 0 0 12px #000, 0 0 0 2px #15161a, 0 1px 0 2px #2c2c32;
@@ -280,17 +280,17 @@ body {
 
 #spec {
   position: absolute;
-  left: 40px;
-  top: 5px;
-  width: 245px;
-  height: 45px;
+  left: 0;
+  top: 20px;
+  width: 365px;
+  height: 40px;
   filter: drop-shadow(0 0 3px rgb(190 210 255 / 80%));
 }
 
 #tm {
   position: absolute;
-  left: 5px;
-  top: 9px;
+  left: 10px;
+  top: 5px;
   color: #eef;
   font: 9px DotGothic16, monospace;
 }
@@ -307,8 +307,8 @@ body {
 
 #inds {
   position: absolute;
-  left: 293px;
-  top: 8px;
+  left: 287px;
+  top: 5px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -330,17 +330,17 @@ body {
   position: absolute;
   overflow: hidden;
   display: flex;
-  left: 12px;
-  top: 58px;
-  width: 341px;
-  height: 55px;
+  left: 1px;
+  top: 62px;
+  width: 363px;
+  height: 38px;
   align-items: center;
 }
 
 #tx {
   display: inline-block;
   color: #f7f9ff;
-  font: 42px/1 DotGothic16, "Courier New", monospace;
+  font: 36px/1 DotGothic16, "Courier New", monospace;
   letter-spacing: 1px;
   text-shadow: 0 0 6px rgb(170 195 255 / 90%), 0 0 1px #fff;
   white-space: nowrap;
