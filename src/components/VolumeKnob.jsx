@@ -1,8 +1,8 @@
 import { useRef } from 'react'
 
-function VolumeKnob({ mute, rotation, onTurn, onClick, tick }) {
+function VolumeKnob({ muted, onPress, rotation, onTurn, volume }) {
   const knobRef = useRef(null)
-  const dragRef = useRef({ angle: null, moved: 0, startedAt: 0 })
+  const dragRef = useRef({ angle: null, moved: 0 })
 
   const angleForEvent = (event) => {
     const rect = knobRef.current.getBoundingClientRect()
@@ -14,20 +14,25 @@ function VolumeKnob({ mute, rotation, onTurn, onClick, tick }) {
 
   return (
     <div
-      aria-label={`Volume knob${mute ? ', muted' : ''}`}
+      aria-label={`${muted ? 'Unmute' : 'Mute'} audio, volume ${volume}`}
+      aria-pressed={muted}
       className="a knob"
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault()
-          tick(1100)
-          onClick()
-        } else if (event.key === 'ArrowUp' || event.key === 'ArrowRight') onTurn(9)
-        else if (event.key === 'ArrowDown' || event.key === 'ArrowLeft') onTurn(-9)
+          onPress()
+        } else if (event.key === 'ArrowUp' || event.key === 'ArrowRight') {
+          event.preventDefault()
+          onTurn(9)
+        } else if (event.key === 'ArrowDown' || event.key === 'ArrowLeft') {
+          event.preventDefault()
+          onTurn(-9)
+        }
       }}
       onPointerCancel={() => { dragRef.current.angle = null }}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId)
-        dragRef.current = { angle: angleForEvent(event), moved: 0, startedAt: Date.now() }
+        dragRef.current = { angle: angleForEvent(event), moved: 0 }
       }}
       onPointerMove={(event) => {
         const drag = dragRef.current
@@ -41,13 +46,9 @@ function VolumeKnob({ mute, rotation, onTurn, onClick, tick }) {
         onTurn(delta)
       }}
       onPointerUp={() => {
-        const drag = dragRef.current
-        if (drag.angle === null) return
-        drag.angle = null
-        if (drag.moved < 4 && Date.now() - drag.startedAt < 400) {
-          tick(1100)
-          onClick()
-        }
+        const shouldMute = dragRef.current.angle !== null && dragRef.current.moved < 4
+        dragRef.current.angle = null
+        if (shouldMute) onPress()
       }}
       onWheel={(event) => {
         event.preventDefault()
@@ -57,6 +58,7 @@ function VolumeKnob({ mute, rotation, onTurn, onClick, tick }) {
       role="button"
       style={{ left: 122, top: 56 }}
       tabIndex={0}
+      title={`${muted ? 'Press to unmute' : 'Press to mute'}; rotate to adjust volume`}
     >
       <div className="a ring" />
       <div className="a metal">

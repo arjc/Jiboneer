@@ -6,12 +6,15 @@ import UsbPorts from './UsbPorts.jsx'
 
 function StereoShell({
   actions,
+  auxFileInputRef,
   canvasRef,
   fileInputRef,
   flash,
   knobRotation,
   marquee,
   marqueeDuration,
+  marqueeStartOffset,
+  marqueePhase,
   marqueeRef,
   marqueeWindowRef,
   powerOff,
@@ -23,6 +26,7 @@ function StereoShell({
   toggleDimmer,
   turnKnob,
   unitRef,
+  wipeText,
 }) {
   return (
     <>
@@ -36,7 +40,7 @@ function StereoShell({
       >
         
         <div
-          className={`unit-shell absolute h-[240px] w-[780px] ${rotated ? 'left-1/2 top-1/2' : 'left-0 top-0'} ${!state.on ? 'off' : ''} ${state.dim ? 'dim' : ''} ${state.doff ? 'doff' : ''}`}
+          className={`unit-shell absolute h-[240px] w-[780px] ${rotated ? 'left-1/2 top-1/2' : 'left-0 top-0'} ${!state.on ? 'off' : ''} mode-${state.mode.toLowerCase()} ${state.doff ? 'doff' : ''}`}
           ref={unitRef}
           style={{
             transform: rotated
@@ -63,13 +67,16 @@ function StereoShell({
             canvasRef={canvasRef}
             marquee={marquee}
             marqueeDuration={marqueeDuration}
+            marqueeStartOffset={marqueeStartOffset}
+            marqueePhase={marqueePhase}
             marqueeRef={marqueeRef}
             marqueeWindowRef={marqueeWindowRef}
             state={state}
             timeRef={timeRef}
+            wipeText={wipeText}
           />
           
-          <UsbPorts fileInputRef={fileInputRef} flash={flash} state={state} tick={tick} />
+          <UsbPorts auxFileInputRef={auxFileInputRef} fileInputRef={fileInputRef} flash={flash} state={state} tick={tick} />
           <TransportControls actions={actions} state={state} tick={tick} />
 
         </div>

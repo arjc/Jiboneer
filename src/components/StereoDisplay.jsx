@@ -1,8 +1,8 @@
-function StereoDisplay({ state, canvasRef, timeRef, marquee, marqueeDuration, marqueeRef, marqueeWindowRef }) {
+function StereoDisplay({ state, canvasRef, timeRef, marquee, marqueeDuration, marqueeStartOffset, marqueePhase, marqueeRef, marqueeWindowRef, wipeText }) {
   return (
     <>
       <div className="a glass" />
-      <div className="a logo" style={{ left: 350, top: 3 }}>JiBoneer</div>
+      <div className="a logo" style={{ left: 350, top: 3 }}>Jibneer</div>
       {/* <div className="a sm" style={{ left: 593, top: 62, fontSize: 9, letterSpacing: '.5px', fontWeight: 700 }}>MIXTRAX</div> */}
       <div className="a sm" style={{ left: 700, top: 10, fontSize: 7.5, color: '#cfcfd4' }}>EVR-STDTDTBT</div>
       <div className="a lcd">
@@ -20,9 +20,14 @@ function StereoDisplay({ state, canvasRef, timeRef, marquee, marqueeDuration, ma
               id="tx"
               key={marquee}
               ref={marqueeRef}
-              style={marqueeDuration ? { animationDuration: `${marqueeDuration}s` } : { animation: 'none' }}
+              style={marqueePhase === 'scrolling' && marqueeDuration
+                ? { '--marquee-start': `${marqueeStartOffset}px`, animation: `lcd-scroll ${marqueeDuration}s linear infinite` }
+                : marqueePhase === 'positioning'
+                  ? { '--marquee-start': `${marqueeStartOffset}px`, animation: 'none', transform: 'translateX(var(--marquee-start))' }
+                  : { '--marquee-start': `${marqueeStartOffset}px`, animation: 'none' }}
+              className={marqueePhase === 'wipe' ? 'wipe-text' : undefined}
             >
-              {marquee}
+               {marqueePhase === 'wipe' ? wipeText : marquee}
             </span>
           </div>
         </div>

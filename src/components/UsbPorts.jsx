@@ -1,4 +1,4 @@
-function UsbPorts({ state, tick, flash, fileInputRef }) {
+function UsbPorts({ state, tick, flash, fileInputRef, auxFileInputRef }) {
   return (
     <>
       <button
@@ -16,7 +16,18 @@ function UsbPorts({ state, tick, flash, fileInputRef }) {
       >
         <i /><b />
       </button>
-      <div aria-label="Auxiliary input" className="a aux ml-10 mt-4" />
+      <button
+        aria-label="Load one AUX song"
+        className="a aux ml-10 mt-4"
+        onClick={() => {
+          if (state.on) {
+            tick(300)
+            auxFileInputRef.current?.click()
+          } else flash('')
+        }}
+        title="AUX input: click to load one song"
+        type="button"
+      />
     </>
   )
 }

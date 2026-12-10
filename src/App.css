@@ -18,6 +18,11 @@
   --hint: #8b9099;
 }
 
+:root[data-lights-mode="C"] {
+  --bg1: #050506;
+  --bg2: #000;
+}
+
 html {
   scroll-padding-top: env(safe-area-inset-top, 0px);
 }
@@ -26,6 +31,7 @@ body {
   min-width: 320px;
   min-height: 100vh;
   background: radial-gradient(ellipse at 50% 35%, var(--bg1), var(--bg2) 75%);
+  transition: background .7s ease;
   font-family: Arial, Helvetica, sans-serif;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -33,6 +39,59 @@ body {
 
 .a {
   position: absolute;
+}
+
+.light-mode-toggle {
+  position: fixed;
+  z-index: 100;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  display: grid;
+  width: 82px;
+  height: 56px;
+  padding: 15px;
+  place-items: center;
+  border: 1px solid;
+  background: #000;
+  cursor: pointer;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .2s ease;
+  clip-path: polygon(25% 0%, 100% 0%, 75% 100%, 0% 100%);
+}
+
+
+.light-mode-toggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.light-mode-b {
+  color: #ffad0a;
+  border-color: rgb(255 173 10 / 45%);
+}
+
+.light-mode-c {
+  color: #38f34a;
+  border-color: rgb(56 243 74 / 45%);
+}
+
+.light-mode-a {
+  color: #c6d5e3;
+  border-color: rgb(198 213 227 / 35%);
+}
+
+.headlight-icon {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 3px currentColor);
+}
+
+@media (max-width: 640px) and (orientation: portrait) {
+  .light-mode-toggle {
+    width: 52px;
+    height: 44px;
+    padding: 3px;
+  }
 }
 
 .face {
@@ -68,16 +127,102 @@ body {
   border-radius: 16px;
   background: linear-gradient(180deg, #3a3a3d 0, #121214 7%, #060607 50%, #0f0f10 100%);
   box-shadow: 0 40px 60px -10px #000c, 0 0 0 1px #000, inset 0 1px 0 #8a8a90, inset 0 -2px 2px #555, inset 0 0 0 3px #0a0a0b;
+  transition: filter .65s ease, box-shadow .65s ease;
+}
+
+.mode-c .unit-shell {
+  background: #030303;
+  box-shadow: 0 40px 60px -10px #000c, 0 0 0 1px #000;
+}
+
+.mode-c .face::before,
+.mode-c .gloss,
+.mode-c .sheen,
+.mode-c .usb-port i::before {
+  opacity: 0;
+}
+
+.mode-c .face {
+  background: #080809;
+  box-shadow: none;
+  filter: brightness(.1);
+}
+
+.mode-c .wedge {
+  background: #080809;
+  filter: brightness(.1);
+}
+
+.mode-c .glass,
+.mode-c .usb-port,
+.mode-c .aux {
+  box-shadow: none;
+}
+
+.mode-c .aux {
+  background: radial-gradient(circle, #000 0 4px, #333 5px 8px, #222 9px);
+}
+
+.mode-c .usb-port {
+  background: #676a70;
+}
+
+.mode-c .metal {
+  background: #080809;
+  box-shadow: none;
+  filter: brightness(.1);
+}
+
+.mode-c .glass,
+.mode-c .usb-port,
+.mode-c .aux {
+  filter: brightness(.1);
+}
+
+.mode-c .logo,
+.mode-c .sm,
+.mode-c .lb,
+.mode-c.app-page p {
+  filter: brightness(.1);
+}
+
+.mode-c .lcd {
+  background: #000;
+  box-shadow: none;
+}
+
+.mode-c .lcd .lcdc {
+  filter: brightness(1);
+  transition: opacity .2s, filter .65s ease;
 }
 
 .button-glow {
   height: 20px;
-  filter: drop-shadow(0 0 4px rgb(255 40 30 / calc(45% + var(--g) * 50%))) drop-shadow(0 3px 3px #000);
+  filter: drop-shadow(0 0 10px rgb(255 40 30 / calc(45% + var(--g) * 50%))) drop-shadow(0 3px 3px #000);
 }
 
 .button-glow-red {
-  filter: drop-shadow(0 0 5px rgb(255 30 20 / calc(55% + var(--g) * 40%))) drop-shadow(0 4px 4px #000);
+  filter: drop-shadow(0 0 10px rgb(255 30 20 / calc(55% + var(--g) * 40%))) drop-shadow(0 4px 4px #000);
 }
+
+.mode-c .button-glow {
+  filter: drop-shadow(0 0 calc(var(--g) * 10px) rgb(255 40 30 / calc(var(--g) * 95%))) drop-shadow(0 3px 3px #000);
+}
+
+.mode-c .button-glow-red {
+  filter: drop-shadow(0 0 calc(var(--g) * 10px) rgb(255 30 20 / calc(var(--g) * 95%))) drop-shadow(0 4px 4px #000);
+}
+
+.mode-c .rb {
+  text-shadow: 0 0 calc(var(--g) * 6px) rgb(255 34 34 / calc(var(--g) * 100%));
+}
+
+/* 
+.mode-c .button-glow {
+  filter: drop-shadow(0 0 1px rgb(255 40 30 / calc(45% + var(--g) * 50%))) drop-shadow(0 3px 3px #000);
+  text-shadow: none;
+  box-shadow: none;
+} */
 
 .rb {
   display: flex;
@@ -156,6 +301,10 @@ body {
   border-radius: 50%;
   background: radial-gradient(circle, #030303 58%, #2a0202);
   box-shadow: 0 0 calc(8px + var(--g) * 16px) rgb(255 30 25 / 85%), inset 0 0 calc(8px + var(--g) * 10px) rgb(255 40 30 / 75%);
+}
+
+.mode-c .ring {
+  box-shadow: 0 0 calc(var(--g) * 24px) rgb(255 30 25 / calc(var(--g) * 85%)), inset 0 0 calc(var(--g) * 12px) rgb(255 40 30 / calc(var(--g) * 75%));
 }
 
 .metal {
@@ -257,16 +406,6 @@ body {
   opacity: 0;
 }
 
-.dim .lcd {
-  filter: brightness(.5);
-}
-
-.dim .rb,
-.dim .bb,
-.dim .ring {
-  filter: brightness(.62);
-}
-
 .off .rb,
 .off .bb,
 .off .ring {
@@ -276,6 +415,76 @@ body {
 
 .off .button-glow {
   filter: none;
+}
+
+.mode-a .button-glow,
+.mode-a .button-glow-red {
+  filter: none;
+}
+
+.mode-a .rb,
+.mode-a .bb {
+  opacity: .76;
+  text-shadow: none;
+  box-shadow: none;
+}
+
+.mode-a .ring {
+  filter: brightness(.68) saturate(.62);
+  box-shadow: none;
+}
+
+.mode-a .lcd,
+.mode-a .glass {
+  box-shadow: none;
+}
+
+.mode-a #spec,
+.mode-a .ind {
+  filter: none;
+}
+
+.mode-a #spec {
+  opacity: .75;
+}
+
+.mode-a #tx {
+  color: #d7d9df;
+  text-shadow: none;
+}
+
+.button-glow,
+.ring,
+.lcd,
+.glass,
+.metal,
+.wedge,
+#spec,
+#tx,
+.logo,
+.sm,
+#tm,
+#inds,
+.lb,
+.ind,
+.face,
+.usb-port,
+.aux {
+  transition: filter .65s ease, box-shadow .65s ease, opacity .65s ease, text-shadow .65s ease, color .65s ease, background .65s ease;
+}
+
+.rb,
+.bb {
+  transition: transform 50ms, filter .65s ease, box-shadow .65s ease, text-shadow .65s ease, opacity .65s ease, background .65s ease;
+}
+
+.button-glow,
+.button-glow-red {
+  transition: none;
+}
+
+.ring {
+  transition: none;
 }
 
 #spec {
@@ -344,11 +553,14 @@ body {
   letter-spacing: 1px;
   text-shadow: 0 0 6px rgb(170 195 255 / 90%), 0 0 1px #fff;
   white-space: nowrap;
-  animation: lcd-scroll 18s linear infinite;
+}
+
+#tx.wipe-text {
+  white-space: pre;
 }
 
 @keyframes lcd-scroll {
-  from { transform: translateX(341px); }
+  from { transform: translateX(var(--marquee-start)); }
   to { transform: translateX(-100%); }
 }
 
@@ -407,9 +619,13 @@ body {
   top: 166px;
   width: 22px;
   height: 22px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   background: radial-gradient(circle, #000 0 4px, #111 5px 6px, #8e8e94 7px 9px, #2a2a2d 10px);
   box-shadow: 0 1px 1px rgb(255 255 255 / 20%), 0 2px 3px #000;
+  cursor: pointer;
+  appearance: none;
 }
 
 .redl {

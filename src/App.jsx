@@ -1,11 +1,110 @@
 /* eslint react-hooks/refs: off -- Mutable media/canvas refs are read from handlers and animation callbacks. */
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import { parseBlob } from 'music-metadata'
 import './App.css'
+import LightModeToggle from './components/LightModeToggle.jsx'
 import StereoShell from './components/StereoShell.jsx'
 
 const EQ_NAMES = ['FLAT', 'POWERFUL', 'VOCAL', 'NATURAL', 'TODOROKI']
 const EQ_VALUES = [[0, 0, 0], [6, -1, 3], [-2, 4, 2], [3, 0, 2], [1, 2, 3]]
 const AUDIO_FILE = /\.(mp3|wav|ogg|m4a|flac|aac)$/i
+const AUX_DATABASE = 'jiboneer-audio'
+const AUX_STORE = 'tracks'
+const AUX_RECORD_KEY = 'aux'
+const SOURCE_STORAGE_KEY = 'jiboneer.source'
+const DISPLAY_MODES = ['TITLE', 'ARTIST', 'TIME', 'FILE', 'DURATION', 'NERDZ']
+
+const WIPE_BAR_COUNT = 9
+const WIPE_WIDTH = WIPE_BAR_COUNT * 2 + 1
+
+function createWipeFrames() {
+  const frameFor = (equalsCount) => {
+    const padding = ' '.repeat(WIPE_BAR_COUNT - equalsCount)
+    const line = `${'='.repeat(equalsCount)}:${'='.repeat(equalsCount)}`
+    return `${padding}${line}${padding}`
+  }
+  const frames = []
+
+  for (let bars = 0; bars <= WIPE_BAR_COUNT; bars += 1) frames.push(frameFor(bars))
+  for (let bars = WIPE_BAR_COUNT - 1; bars >= 0; bars -= 1) frames.push(frameFor(bars))
+  frames.push(' '.repeat(WIPE_WIDTH))
+
+  return frames
+}
+
+function formatDuration(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return '00:00'
+  const minutes = Math.floor(seconds / 60)
+  const remainder = Math.floor(seconds % 60)
+  return `${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
+}
+
+function openAuxDatabase() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error('IndexedDB is unavailable'))
+      return
+    }
+
+    const request = window.indexedDB.open(AUX_DATABASE, 1)
+    request.onupgradeneeded = () => {
+      const database = request.result
+      if (!database.objectStoreNames.contains(AUX_STORE)) database.createObjectStore(AUX_STORE)
+    }
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error || new Error('Unable to open AUX storage'))
+  })
+}
+
+function saveAuxRecord(file) {
+  return openAuxDatabase().then((database) => new Promise((resolve, reject) => {
+    const transaction = database.transaction(AUX_STORE, 'readwrite')
+    transaction.objectStore(AUX_STORE).put({ name: file.name, blob: file }, AUX_RECORD_KEY)
+    transaction.oncomplete = () => {
+      database.close()
+      resolve()
+    }
+    transaction.onerror = () => {
+      database.close()
+      reject(transaction.error || new Error('Unable to save AUX track'))
+    }
+    transaction.onabort = () => {
+      database.close()
+      reject(transaction.error || new Error('AUX track save was aborted'))
+    }
+  }))
+}
+
+function readAuxRecord() {
+  return openAuxDatabase().then((database) => new Promise((resolve, reject) => {
+    const transaction = database.transaction(AUX_STORE, 'readonly')
+    const request = transaction.objectStore(AUX_STORE).get(AUX_RECORD_KEY)
+    let record
+    request.onsuccess = () => { record = request.result }
+    transaction.oncomplete = () => {
+      database.close()
+      resolve(record)
+    }
+    transaction.onerror = () => {
+      database.close()
+      reject(transaction.error || new Error('Unable to read AUX track'))
+    }
+    transaction.onabort = () => {
+      database.close()
+      reject(transaction.error || new Error('AUX track read was aborted'))
+    }
+  }))
+}
+
+function rememberSource(source) {
+  try {
+    window.localStorage.setItem(SOURCE_STORAGE_KEY, source)
+    return true
+  } catch (error) {
+    console.error('Unable to save audio source preference', error)
+    return false
+  }
+}
 
 function getStereoLayout() {
   const rotated = window.matchMedia('(max-width: 640px) and (orientation: portrait)').matches
@@ -21,23 +120,35 @@ function App() {
   const [knobRotation, setKnobRotation] = useState(0)
   const [marquee, setMarquee] = useState('')
   const [marqueeDuration, setMarqueeDuration] = useState(0)
+  const [marqueeStartOffset, setMarqueeStartOffset] = useState(0)
+  const [marqueePhase, setMarqueePhase] = useState('idle')
+  const [wipeText, setWipeText] = useState('')
+  const [wipeTrigger, setWipeTrigger] = useState(0)
   const unitRef = useRef(null)
   const rotationRef = useRef(0)
   const canvasRef = useRef(null)
   const timeRef = useRef(null)
   const marqueeRef = useRef(null)
   const marqueeWindowRef = useRef(null)
+  const currentMarqueeRef = useRef('')
   const fileInputRef = useRef(null)
+  const auxFileInputRef = useRef(null)
+  const displayAnnouncementTimerRef = useRef()
+  const forceWipeRef = useRef(false)
+  const metadataReadRef = useRef(new WeakSet())
   const audioRef = useRef(null)
   const audioContextRef = useRef(null)
   const analyserRef = useRef(null)
   const filtersRef = useRef([])
   const audioDataRef = useRef(null)
   const stateRef = useRef({
-    on: 1, vol: 40, mute: 0, shuf: 0, rep: 0, mix: 1, sr: 0,
-    eqi: 0, dim: 0, doff: 0, list: 0, li: 0, src: 'USB',
+    on: 1, vol: 40, muted: false, shuf: 0, rep: 0, mix: 1, sr: 0,
+    eqi: 0, mode: 'B', doff: 0, list: 0, li: 0, src: 'USB', displayPage: 0,
   })
+  const lightMode = stateRef.current.mode
   const tracksRef = useRef([])
+  const auxTrackRef = useRef(null)
+  const sourceChangedByUserRef = useRef(false)
   const indexRef = useRef(-1)
   const messageRef = useRef('')
   const messageTimerRef = useRef()
@@ -47,11 +158,65 @@ function App() {
 
   const update = useCallback(() => repaint(), [])
 
+  const getDisplayText = useCallback(() => {
+    const state = stateRef.current
+    if (state.list && tracksRef.current.length) {
+      return `${String(state.li + 1).padStart(3, '0')} ${tracksRef.current[state.li].name}`
+    }
+
+    const track = state.src === 'AUX'
+      ? auxTrackRef.current
+      : tracksRef.current[indexRef.current]
+    const metadata = track?.metadata
+    const format = metadata?.format
+
+    switch (DISPLAY_MODES[state.displayPage]) {
+      case 'ARTIST':
+        return metadata?.common?.artist
+          || metadata?.common?.artists?.filter(Boolean).join(', ')
+          || (track?.metadataError ? 'ARTIST N/A' : '---')
+      case 'TIME': {
+        const now = new Date()
+        return [now.getHours(), now.getMinutes(), now.getSeconds()]
+          .map((part) => String(part).padStart(2, '0'))
+          .join(':')
+      }
+      case 'FILE':
+        return track?.fileName || 'NO FILE'
+      case 'DURATION':
+        return `${formatDuration(audioRef.current?.currentTime)} / ${formatDuration(audioRef.current?.duration)}`
+      case 'NERDZ': {
+        const quality = []
+        if (format?.bitsPerSample) quality.push(`${Math.round(format.bitsPerSample)}bit`)
+        else if (format?.bitrate) quality.push(`${Math.round(format.bitrate / 1000)}kbps`)
+        if (format?.sampleRate) quality.push(`${Math.round(format.sampleRate)}Hz`)
+        return quality.join(' ') || (track?.metadataError ? 'METADATA N/A' : '---')
+      }
+      default:
+        return metadata?.common?.title || track?.name || 'JIBNEER AUX / USB -->'
+    }
+  }, [])
+
+  const loadTrackMetadata = useCallback((track) => {
+    if (!track?.file || metadataReadRef.current.has(track)) return
+    metadataReadRef.current.add(track)
+    parseBlob(track.file)
+      .then((metadata) => {
+        track.metadata = metadata
+        update()
+      })
+      .catch((error) => {
+        console.error('Unable to read audio metadata', error)
+        track.metadataError = true
+        update()
+      })
+  }, [update])
+
   const applyVolume = useCallback(() => {
     const audio = audioRef.current
     if (audio) {
-      const state = stateRef.current
-      audio.volume = state.mute ? 0 : (state.vol / 40) ** 2
+      audio.volume = (stateRef.current.vol / 40) ** 2
+      audio.muted = Boolean(stateRef.current.muted)
     }
   }, [])
 
@@ -141,12 +306,13 @@ function App() {
     indexRef.current = index
     stateRef.current.src = 'USB'
     stateRef.current.list = 0
+    loadTrackMetadata(tracks[index])
     audio.src = tracks[index].url
     initializeAudio()
     audioContextRef.current?.resume()
     audio.play().catch(() => {})
     update()
-  }, [initializeAudio, update])
+  }, [initializeAudio, loadTrackMetadata, update])
 
   const flash = useCallback((message, duration = 1500) => {
     messageRef.current = message
@@ -158,17 +324,78 @@ function App() {
     }, duration)
   }, [update])
 
+  const loadAuxFile = useCallback(async (file) => {
+    if (!file || (!/audio/i.test(file.type) && !AUDIO_FILE.test(file.name))) {
+      flash('INVALID AUX AUDIO')
+      return
+    }
+
+    const previousTrack = auxTrackRef.current
+    sourceChangedByUserRef.current = true
+    const track = {
+      name: file.name.replace(/\.[^.]+$/, ''),
+      fileName: file.name,
+      file,
+      url: URL.createObjectURL(file),
+    }
+    auxTrackRef.current = track
+    loadTrackMetadata(track)
+    stateRef.current.src = 'AUX'
+    stateRef.current.list = 0
+
+    const audio = audioRef.current
+    if (audio) {
+      audio.src = track.url
+      initializeAudio()
+      audioContextRef.current?.resume()
+      applyVolume()
+      audio.play().catch((error) => {
+        console.error('Unable to play AUX track', error)
+        flash('AUX PLAY ERROR')
+      })
+    }
+    if (previousTrack) URL.revokeObjectURL(previousTrack.url)
+    update()
+
+    try {
+      await saveAuxRecord(file)
+      if (!rememberSource('AUX')) return flash('SOURCE NOT SAVED')
+      flash('AUX SAVED')
+    } catch (error) {
+      console.error('Unable to persist AUX track', error)
+      flash('AUX NOT SAVED')
+    }
+  }, [applyVolume, flash, initializeAudio, loadTrackMetadata, update])
+
+  const cycleLightMode = useCallback(() => {
+    const modes = ['B', 'C', 'A']
+    const currentIndex = modes.indexOf(stateRef.current.mode)
+    stateRef.current.mode = modes[(currentIndex + 1) % modes.length]
+    const labels = { B: 'DIM', C: 'BRIGHT', A: 'OFF' }
+    flash(`HEADLIGHT ${labels[stateRef.current.mode]}`)
+  }, [flash])
+
   const power = useCallback((on) => {
     const audio = audioRef.current
     stateRef.current.on = on
     if (!on) {
       audio?.pause()
       messageRef.current = ''
+    } else if (stateRef.current.src === 'AUX' && auxTrackRef.current && audio) {
+      audio.src = auxTrackRef.current.url
+      audioContextRef.current?.resume()
+      audio.play().catch((error) => {
+        console.error('Unable to play AUX track', error)
+        flash('AUX PLAY ERROR')
+      })
     } else if (indexRef.current >= 0 && stateRef.current.src === 'USB') {
-      audio?.play().catch(() => {})
+      audio?.play().catch((error) => {
+        console.error('Unable to resume USB track', error)
+        flash('USB PLAY ERROR')
+      })
     }
     update()
-  }, [update])
+  }, [flash, update])
 
   const loadFiles = useCallback((files) => {
     const usable = files
@@ -185,10 +412,13 @@ function App() {
     tracksRef.current.forEach((track) => URL.revokeObjectURL(track.url))
     tracksRef.current = usable.map((file) => ({
       name: file.name.replace(/\.[^.]+$/, ''),
+      fileName: file.name,
+      file,
       url: URL.createObjectURL(file),
     }))
+    sourceChangedByUserRef.current = true
     playTrack(0)
-    flash('USB READ', 1300)
+    flash(rememberSource('USB') ? 'USB READ' : 'SOURCE NOT SAVED', 1300)
   }, [flash, playTrack])
 
   const nextIndex = useCallback((automatic) => {
@@ -218,7 +448,6 @@ function App() {
       update()
     } else {
       state.vol = Math.max(0, Math.min(40, state.vol + direction))
-      state.mute = 0
       applyVolume()
       flash(`VOL ${state.vol}`, 1200)
     }
@@ -228,14 +457,59 @@ function App() {
     if (stateRef.current.on) callback()
   }, [])
 
+  const cycleDisplayPage = useCallback(() => {
+    const state = stateRef.current
+    state.displayPage = (state.displayPage + 1) % DISPLAY_MODES.length
+    state.doff = 0
+    clearTimeout(messageTimerRef.current)
+    clearTimeout(displayAnnouncementTimerRef.current)
+
+    const announcement = DISPLAY_MODES[state.displayPage]
+    messageRef.current = announcement
+    currentMarqueeRef.current = announcement
+    setMarquee(announcement)
+    setMarqueePhase('idle')
+    setWipeText('')
+    update()
+
+    displayAnnouncementTimerRef.current = setTimeout(() => {
+      clearTimeout(messageTimerRef.current)
+      messageRef.current = ''
+      const content = getDisplayText()
+      currentMarqueeRef.current = content
+      forceWipeRef.current = true
+      setMarquee(content)
+      setWipeTrigger((trigger) => trigger + 1)
+      update()
+    }, 1000)
+  }, [getDisplayText, update])
+
   const actions = {
     src: () => {
       const state = stateRef.current
       if (!state.on) return power(1)
-      if (indexRef.current < 0) return flash('USB/iPod/AUX')
-      state.src = state.src === 'USB' ? 'AUX' : 'USB'
-      if (state.src === 'AUX') audioRef.current?.pause()
-      else audioRef.current?.play().catch(() => {})
+      const audio = audioRef.current
+      if (state.src === 'USB') {
+        if (!auxTrackRef.current) return flash('LOAD AUX SONG')
+        sourceChangedByUserRef.current = true
+        state.src = 'AUX'
+        if (audio) {
+          audio.src = auxTrackRef.current.url
+          initializeAudio()
+          audioContextRef.current?.resume()
+          applyVolume()
+          audio.play().catch((error) => {
+            console.error('Unable to play AUX track', error)
+            flash('AUX PLAY ERROR')
+          })
+        }
+      } else {
+        sourceChangedByUserRef.current = true
+        state.src = 'USB'
+        if (indexRef.current >= 0) playTrack(indexRef.current)
+        else audio?.pause()
+      }
+      if (!rememberSource(state.src)) flash('SOURCE NOT SAVED')
       update()
     },
     ipod: requirePower(() => {
@@ -255,8 +529,12 @@ function App() {
       state.li = Math.max(indexRef.current, 0)
       update()
     }),
-    doff: requirePower(() => {
-      stateRef.current.doff ^= 1
+    disp: requirePower(cycleDisplayPage),
+    displayOff: requirePower(() => {
+      clearTimeout(displayAnnouncementTimerRef.current)
+      clearTimeout(messageTimerRef.current)
+      messageRef.current = ''
+      stateRef.current.doff = 1
       update()
     }),
     back: requirePower(() => {
@@ -270,22 +548,22 @@ function App() {
     }),
     prev: requirePower(() => {
       const audio = audioRef.current
-      if (indexRef.current < 0 || !audio) return
+      if (stateRef.current.src !== 'USB' || indexRef.current < 0 || !audio) return
       if (audio.currentTime > 3) audio.currentTime = 0
       else playTrack((indexRef.current - 1 + tracksRef.current.length) % tracksRef.current.length)
     }),
     next: requirePower(() => {
-      if (indexRef.current >= 0) playTrack(nextIndex(false))
+      if (stateRef.current.src === 'USB' && indexRef.current >= 0) playTrack(nextIndex(false))
     }),
     up: requirePower(() => {
       const audio = audioRef.current
-      if (!audio || indexRef.current < 0) return
+      if (!audio || (stateRef.current.src === 'USB' && indexRef.current < 0) || (stateRef.current.src === 'AUX' && !auxTrackRef.current)) return
       audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 10)
       flash('FWD 10s', 900)
     }),
     down: requirePower(() => {
       const audio = audioRef.current
-      if (!audio || indexRef.current < 0) return
+      if (!audio || (stateRef.current.src === 'USB' && indexRef.current < 0) || (stateRef.current.src === 'AUX' && !auxTrackRef.current)) return
       audio.currentTime = Math.max(0, audio.currentTime - 10)
       flash('REW 10s', 900)
     }),
@@ -295,14 +573,11 @@ function App() {
     }),
     pp: requirePower(() => {
       const audio = audioRef.current
-      if (indexRef.current < 0 || !audio) return flash('NO FILES')
-      if (stateRef.current.src === 'AUX') {
-        stateRef.current.src = 'USB'
-        update()
-      }
+      const hasTrack = stateRef.current.src === 'AUX' ? Boolean(auxTrackRef.current) : indexRef.current >= 0
+      if (!hasTrack || !audio) return flash('NO FILES')
       if (audio.paused) audio.play().catch(() => {})
       else audio.pause()
-      flash(audio.paused ? 'PLAY' : 'PAUSE', 900)
+      flash(audio.paused ? 'PAUSE' : 'PLAY', 900)
     }),
     shuf: requirePower(() => {
       stateRef.current.shuf ^= 1
@@ -313,15 +588,12 @@ function App() {
       state.rep = (state.rep + 1) % 3
       flash(['REPEAT OFF', 'REPEAT ALL', 'REPEAT ONE'][state.rep])
     }),
-    knob: () => {
+    mute: () => {
       const state = stateRef.current
-      if (!state.on) return
-      if (state.list) playTrack(state.li)
-      else {
-        state.mute ^= 1
-        applyVolume()
-        flash(state.mute ? 'MUTE' : `VOL ${state.vol}`, 1200)
-      }
+      state.muted = !state.muted
+      applyVolume()
+      tick(1100)
+      flash(state.muted ? 'MUTE' : 'UNMUTE')
     },
   }
 
@@ -342,6 +614,12 @@ function App() {
   useEffect(() => {
     const audio = audioRef.current
     const handleEnded = () => {
+      if (stateRef.current.src === 'AUX') {
+        audio.pause()
+        audio.currentTime = 0
+        update()
+        return
+      }
       const next = nextIndex(true)
       if (next < 0) {
         audio.pause()
@@ -375,8 +653,9 @@ function App() {
       audio.pause()
       audioContextRef.current?.close()
       audioContextRef.current = null
+      clearTimeout(displayAnnouncementTimerRef.current)
     }
-  }, [initializeAudio, loadFiles, nextIndex, playTrack])
+  }, [initializeAudio, loadFiles, nextIndex, playTrack, update])
 
   useEffect(() => {
     const resize = () => setStereoLayout(getStereoLayout())
@@ -387,6 +666,68 @@ function App() {
       window.removeEventListener('orientationchange', resize)
     }
   }, [])
+
+  useEffect(() => {
+    document.documentElement.dataset.lightsMode = lightMode
+    return () => {
+      delete document.documentElement.dataset.lightsMode
+    }
+  }, [lightMode])
+
+  useEffect(() => {
+    let active = true
+    let savedSource = 'USB'
+
+    try {
+      savedSource = window.localStorage.getItem(SOURCE_STORAGE_KEY) === 'AUX' ? 'AUX' : 'USB'
+    } catch (error) {
+      console.error('Unable to read audio source preference', error)
+      flash('SOURCE STORAGE ERROR')
+    }
+
+    readAuxRecord()
+      .then((record) => {
+        if (!active) return
+        if (!record) {
+          if (savedSource === 'AUX' && !sourceChangedByUserRef.current) {
+            if (rememberSource('USB')) flash('AUX TRACK MISSING')
+            else flash('SOURCE NOT SAVED')
+          }
+          return
+        }
+        if (typeof record.name !== 'string' || !(record.blob instanceof Blob)) {
+          throw new Error('Stored AUX track is invalid')
+        }
+        if (auxTrackRef.current) return
+
+        const track = {
+          name: record.name.replace(/\.[^.]+$/, ''),
+          fileName: record.name,
+          file: record.blob,
+          url: URL.createObjectURL(record.blob),
+        }
+        auxTrackRef.current = track
+        loadTrackMetadata(track)
+        if (savedSource === 'AUX' && !sourceChangedByUserRef.current) {
+          stateRef.current.src = 'AUX'
+          if (audioRef.current) audioRef.current.src = track.url
+        }
+        update()
+      })
+      .catch((error) => {
+        if (!active) return
+        console.error('Unable to restore AUX track', error)
+        flash('AUX RESTORE ERROR')
+      })
+
+    return () => {
+      active = false
+      if (auxTrackRef.current) {
+        URL.revokeObjectURL(auxTrackRef.current.url)
+        auxTrackRef.current = null
+      }
+    }
+  }, [flash, loadTrackMetadata, update])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -401,7 +742,7 @@ function App() {
       const audio = audioRef.current
       const columnWidth = canvas.width / 34
       const rowHeight = canvas.height / 6
-      const playing = Boolean(state.on && audio && !audio.paused && analyser && state.src === 'USB')
+      const playing = Boolean(state.on && audio && !audio.paused && analyser && (state.src === 'USB' || state.src === 'AUX'))
       let bass = 0
 
       if (playing && analyser && data) {
@@ -456,7 +797,8 @@ function App() {
         }
       }
 
-      const elapsed = state.on && indexRef.current >= 0 && state.src === 'USB'
+      const hasCurrentTrack = state.src === 'AUX' ? Boolean(auxTrackRef.current) : indexRef.current >= 0
+      const elapsed = state.on && hasCurrentTrack
         ? `${Math.floor((audio?.currentTime || 0) / 60)}:${String(Math.floor((audio?.currentTime || 0) % 60)).padStart(2, '0')}`
         : ''
       if (timeRef.current && timeRef.current.textContent !== elapsed) timeRef.current.textContent = elapsed
@@ -466,58 +808,111 @@ function App() {
   }, [])
 
   useEffect(() => {
-    const text = messageRef.current
-      || (stateRef.current.list && tracksRef.current.length
-        ? `${String(stateRef.current.li + 1).padStart(3, '0')} ${tracksRef.current[stateRef.current.li].name}`
-        : stateRef.current.src === 'AUX'
-          ? 'AUX'
-          : indexRef.current < 0
-            ? 'JIBONEER V2.1 SELECT AUDIO FROM USB'
-            : tracksRef.current[indexRef.current]?.name || 'USB/iPod/AUX')
-    setMarquee(text)
-  }, [revision])
+    const text = messageRef.current || getDisplayText()
+    if (currentMarqueeRef.current !== text) {
+      currentMarqueeRef.current = text
+      setWipeText('')
+      setMarqueePhase('waiting')
+      setMarquee(text)
+    }
+  }, [getDisplayText, revision])
 
   useLayoutEffect(() => {
     let frame
+    let wipeTimer
+    let scrollFrame
+
     frame = requestAnimationFrame(() => {
       const textWidth = marqueeRef.current?.offsetWidth || 0
       const windowWidth = marqueeWindowRef.current?.clientWidth || 0
-      setMarqueeDuration(textWidth > windowWidth ? (textWidth + windowWidth) * 0.022 : 0)
+      const needsMarquee = textWidth > windowWidth
+      const forceWipe = forceWipeRef.current
+      forceWipeRef.current = false
+      setMarqueeStartOffset(windowWidth)
+      setMarqueeDuration(needsMarquee ? (textWidth + windowWidth) * 0.022 : 0)
+
+      if (!needsMarquee && !forceWipe) {
+        setMarqueePhase('idle')
+        setWipeText('')
+        return
+      }
+
+      const frames = createWipeFrames()
+      let frameIndex = 0
+
+      setMarqueePhase('wipe')
+      setWipeText(frames[frameIndex])
+      wipeTimer = setInterval(() => {
+        frameIndex += 1
+        if (frameIndex >= frames.length) {
+          clearInterval(wipeTimer)
+          setWipeText('')
+          if (needsMarquee) {
+            setMarqueePhase('positioning')
+            scrollFrame = requestAnimationFrame(() => setMarqueePhase('scrolling'))
+          } else {
+            setMarqueePhase('idle')
+          }
+          return
+        }
+        setWipeText(frames[frameIndex])
+      }, 30)
     })
-    return () => cancelAnimationFrame(frame)
-  }, [marquee])
+
+    return () => {
+      cancelAnimationFrame(frame)
+      clearInterval(wipeTimer)
+      cancelAnimationFrame(scrollFrame)
+    }
+  }, [marquee, wipeTrigger])
 
   const state = stateRef.current
-  const trackName = tracksRef.current[indexRef.current]?.name || ''
-  const toggleDimmer = () => {
-    stateRef.current.dim ^= 1
-    update()
-  }
+  const displayPage = state.displayPage
+  const displayOff = state.doff
+  useEffect(() => {
+    if (displayOff || !['TIME', 'DURATION'].includes(DISPLAY_MODES[displayPage])) return undefined
+    const timer = setInterval(update, 1000)
+    return () => clearInterval(timer)
+  }, [displayOff, displayPage, update])
 
+  const trackName = state.src === 'AUX'
+    ? auxTrackRef.current?.name || ''
+    : tracksRef.current[indexRef.current]?.name || ''
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center overflow-x-hidden px-3 py-6">
+    <main className={`app-page flex min-h-screen flex-col items-center justify-center overflow-x-hidden px-3 py-6 mode-${state.mode.toLowerCase()}`}>
+      <LightModeToggle
+        mode={state.mode}
+        onClick={() => {
+          tick(1100)
+          cycleLightMode()
+        }}
+      />
       <StereoShell
         actions={actions}
+        auxFileInputRef={auxFileInputRef}
         canvasRef={canvasRef}
         fileInputRef={fileInputRef}
         flash={flash}
         knobRotation={knobRotation}
         marquee={marquee}
         marqueeDuration={marqueeDuration}
+        marqueeStartOffset={marqueeStartOffset}
+        marqueePhase={marqueePhase}
         marqueeRef={marqueeRef}
         marqueeWindowRef={marqueeWindowRef}
+        wipeText={wipeText}
         powerOff={() => power(0)}
         rotated={stereoLayout.rotated}
         scale={stereoLayout.scale}
         state={state}
         tick={tick}
         timeRef={timeRef}
-        toggleDimmer={toggleDimmer}
+        toggleDimmer={cycleLightMode}
         turnKnob={turnKnob}
         unitRef={unitRef}
       />
       <p className='pt-10 text-white font-mono'>
-        Click usb flap on right to import folder. <br /> Rotate knob to control volume. <br /> Try holding the buttons.
+        Click USB flap to play album, AUX to play song. Press headlights to toggle dimmer levels Rotate knob to control volume.
       </p>
       <p className="mt-[18px] max-w-[560px] px-3 text-center text-[13px] leading-[1.5] text-[var(--hint)]">
         Open source under MIT.
@@ -536,6 +931,17 @@ function App() {
         ref={fileInputRef}
         type="file"
         webkitdirectory=""
+      />
+      <input
+        accept="audio/*,.mp3"
+        hidden
+        onChange={(event) => {
+          const [file] = event.target.files || []
+          if (file) loadAuxFile(file)
+          event.target.value = ''
+        }}
+        ref={auxFileInputRef}
+        type="file"
       />
       <audio ref={audioRef} />
       <span className="sr-only">{trackName}</span>

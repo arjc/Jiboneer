@@ -18,11 +18,11 @@ function LeftControls({ actions, powerOff, state, tick, toggleDimmer, knobRotati
       </ControlButton>
       
       <VolumeKnob
-        mute={state.mute}
-        onClick={actions.knob}
+        muted={state.muted}
+        onPress={actions.mute}
         onTurn={turnKnob}
         rotation={knobRotation}
-        tick={tick}
+        volume={state.vol}
       />
 
       <ControlButton action={actions.search} label="Open track list" position={{ left: 225, top: 60, width: 30, height: 25, zIndex: 6 }} red tick={tick}>
@@ -30,7 +30,14 @@ function LeftControls({ actions, powerOff, state, tick, toggleDimmer, knobRotati
           <circle cx="6.5" cy="6.5" r="4.5" /><path d="M10 10l5 5" strokeLinecap="round" />
         </svg>
       </ControlButton>
-      <ControlButton action={actions.doff} label="Display off" position={{ left: 258, top: 110, width: 35, height: 30, zIndex: 1 }} red tick={tick}>
+      <ControlButton
+        action={actions.disp}
+        label="Cycle display; hold to turn display off"
+        longAction={actions.displayOff}
+        position={{ left: 258, top: 110, width: 35, height: 30, zIndex: 1 }}
+        red
+        tick={tick}
+      >
         DISP
       </ControlButton>
       <ControlButton action={actions.back} label="Back and dimmer" longAction={toggleDimmer} position={{ left: 250, top: 143, width: 30, height: 18, zIndex: 1 }} red tick={tick}>
