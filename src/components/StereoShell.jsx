@@ -32,7 +32,7 @@ function StereoShell({
     <>
       <StereoSymbols />
       <div
-        className="relative shrink-0"
+        className="relative shrink-0 pointer-events-auto"
         style={{
           width: `${(rotated ? 240 : 780) * scale}px`,
           height: `${(rotated ? 780 : 240) * scale}px`,
@@ -40,13 +40,13 @@ function StereoShell({
       >
         
         <div
-          className={`unit-shell absolute h-[240px] w-[780px] ${rotated ? 'left-1/2 top-1/2' : 'left-0 top-0'} ${!state.on ? 'off' : ''} mode-${state.mode.toLowerCase()} ${state.doff ? 'doff' : ''}`}
+          className={`unit-shell absolute left-1/2 top-1/2 h-[240px] w-[780px] ${!state.on ? 'off' : ''} mode-${state.mode.toLowerCase()} ${state.doff ? 'doff' : ''}`}
           ref={unitRef}
           style={{
             transform: rotated
               ? `translate(-50%, -50%) rotate(90deg) scale(${scale})`
-              : `scale(${scale})`,
-            transformOrigin: rotated ? 'center center' : '0 0',
+              : `translate(-50%, -50%) scale(${scale})`,
+            transformOrigin: 'center center',
           }}
         >
           

@@ -107,10 +107,15 @@ function rememberSource(source) {
 }
 
 function getStereoLayout() {
-  const rotated = window.matchMedia('(max-width: 640px) and (orientation: portrait)').matches
-  const scale = rotated
-    ? Math.min(1.7, (window.innerHeight - 24) / 780, (window.innerWidth - 24) / 240)
-    : Math.min(1.7, (window.innerWidth - 24) / 780)
+  const touchOriented = navigator.maxTouchPoints > 0
+    || window.matchMedia('(pointer: coarse)').matches
+  const rotated = touchOriented
+    && window.matchMedia('(max-width: 640px) and (orientation: portrait)').matches
+  const availableWidth = Math.max(1, window.innerWidth - 32)
+  const availableHeight = Math.max(1, window.innerHeight - 32)
+  const visibleWidth = rotated ? 240 : 780
+  const visibleHeight = rotated ? 780 : 240
+  const scale = Math.min(1.7, availableWidth / visibleWidth, availableHeight / visibleHeight)
   return { rotated, scale }
 }
 
@@ -125,6 +130,8 @@ function App() {
   const [wipeText, setWipeText] = useState('')
   const [wipeTrigger, setWipeTrigger] = useState(0)
   const unitRef = useRef(null)
+  const fullscreenRequestPendingRef = useRef(false)
+  const fullscreenRequestAttemptedRef = useRef(false)
   const rotationRef = useRef(0)
   const canvasRef = useRef(null)
   const timeRef = useRef(null)
@@ -629,6 +636,51 @@ function App() {
       }
     }
     const initializeOnGesture = () => {
+      const mobileTouch = window.matchMedia('(max-width: 768px) and (pointer: coarse)').matches
+        || (navigator.maxTouchPoints > 0 && window.matchMedia('(max-width: 768px)').matches)
+      const requestFullscreen = document.documentElement.requestFullscreen
+      if (
+        mobileTouch
+        && !fullscreenRequestAttemptedRef.current
+        && !fullscreenRequestPendingRef.current
+        && !document.fullscreenElement
+      ) {
+        fullscreenRequestAttemptedRef.current = true
+        if (typeof requestFullscreen === 'function') {
+          fullscreenRequestPendingRef.current = true
+          let fullscreenPromise
+          try {
+            fullscreenPromise = requestFullscreen.call(document.documentElement)
+          } catch (error) {
+            fullscreenRequestPendingRef.current = false
+            console.error('Unable to enter fullscreen', error)
+          }
+          if (fullscreenPromise) {
+            Promise.resolve(fullscreenPromise)
+              .then(() => {
+                if (!document.fullscreenElement) return
+                const orientation = window.screen.orientation
+                if (typeof orientation?.lock !== 'function') return
+                try {
+                  return Promise.resolve(orientation.lock('landscape')).catch((error) => {
+                    console.warn('Unable to lock screen orientation', error)
+                  })
+                } catch (error) {
+                  console.warn('Unable to lock screen orientation', error)
+                  return undefined
+                }
+              })
+              .catch((error) => {
+                console.error('Unable to enter fullscreen', error)
+              })
+              .finally(() => {
+                fullscreenRequestPendingRef.current = false
+              })
+          } else {
+            fullscreenRequestPendingRef.current = false
+          }
+        }
+      }
       initializeAudio()
       audioContextRef.current?.resume()
     }
@@ -661,9 +713,13 @@ function App() {
     const resize = () => setStereoLayout(getStereoLayout())
     window.addEventListener('resize', resize)
     window.addEventListener('orientationchange', resize)
+    document.addEventListener('fullscreenchange', resize)
+    window.visualViewport?.addEventListener('resize', resize)
     return () => {
       window.removeEventListener('resize', resize)
       window.removeEventListener('orientationchange', resize)
+      document.removeEventListener('fullscreenchange', resize)
+      window.visualViewport?.removeEventListener('resize', resize)
     }
   }, [])
 
@@ -879,7 +935,7 @@ function App() {
     ? auxTrackRef.current?.name || ''
     : tracksRef.current[indexRef.current]?.name || ''
   return (
-    <main className={`app-page flex min-h-screen flex-col items-center justify-center overflow-x-hidden px-3 py-6 mode-${state.mode.toLowerCase()}`}>
+    <main className={`app-page flex min-h-screen flex-col items-center justify-center px-3 py-6 mode-${state.mode.toLowerCase()}`}>
       <LightModeToggle
         mode={state.mode}
         onClick={() => {
@@ -887,30 +943,36 @@ function App() {
           cycleLightMode()
         }}
       />
-      <StereoShell
-        actions={actions}
-        auxFileInputRef={auxFileInputRef}
-        canvasRef={canvasRef}
-        fileInputRef={fileInputRef}
-        flash={flash}
-        knobRotation={knobRotation}
-        marquee={marquee}
-        marqueeDuration={marqueeDuration}
-        marqueeStartOffset={marqueeStartOffset}
-        marqueePhase={marqueePhase}
-        marqueeRef={marqueeRef}
-        marqueeWindowRef={marqueeWindowRef}
-        wipeText={wipeText}
-        powerOff={() => power(0)}
-        rotated={stereoLayout.rotated}
-        scale={stereoLayout.scale}
-        state={state}
-        tick={tick}
-        timeRef={timeRef}
-        toggleDimmer={cycleLightMode}
-        turnKnob={turnKnob}
-        unitRef={unitRef}
-      />
+      <div className="stereo-stage">
+        <StereoShell
+          actions={actions}
+          auxFileInputRef={auxFileInputRef}
+          canvasRef={canvasRef}
+          fileInputRef={fileInputRef}
+          flash={flash}
+          knobRotation={knobRotation}
+          marquee={marquee}
+          marqueeDuration={marqueeDuration}
+          marqueeStartOffset={marqueeStartOffset}
+          marqueePhase={marqueePhase}
+          marqueeRef={marqueeRef}
+          marqueeWindowRef={marqueeWindowRef}
+          wipeText={wipeText}
+          powerOff={() => power(0)}
+          rotated={stereoLayout.rotated}
+          scale={stereoLayout.scale}
+          state={state}
+          tick={tick}
+          timeRef={timeRef}
+          toggleDimmer={cycleLightMode}
+          turnKnob={turnKnob}
+          unitRef={unitRef}
+        />
+      </div>
+      <div aria-hidden="true" className="stereo-stage-spacer" />
+      <a className="watermark" href="https://github.com/arjc" rel="noopener noreferrer" target="_blank">
+        arjun liji 2026
+      </a>
       <p className='pt-10 text-white font-mono'>
         Click USB flap to play album, AUX to play song. Press headlights to toggle dimmer levels Rotate knob to control volume.
       </p>
