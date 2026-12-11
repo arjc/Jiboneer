@@ -936,13 +936,18 @@ function App() {
     : tracksRef.current[indexRef.current]?.name || ''
   return (
     <main className={`app-page flex min-h-screen flex-col items-center justify-center px-3 py-6 mode-${state.mode.toLowerCase()}`}>
-      <LightModeToggle
-        mode={state.mode}
-        onClick={() => {
-          tick(1100)
-          cycleLightMode()
-        }}
-      />
+      <div className="screen-corner-controls">
+        <LightModeToggle
+          mode={state.mode}
+          onClick={() => {
+            tick(1100)
+            cycleLightMode()
+          }}
+        />
+        <a className="watermark" href="https://github.com/arjc" rel="noopener noreferrer" target="_blank">
+          arjun liji 2026
+        </a>
+      </div>
       <div className="stereo-stage">
         <StereoShell
           actions={actions}
@@ -970,9 +975,6 @@ function App() {
         />
       </div>
       <div aria-hidden="true" className="stereo-stage-spacer" />
-      <a className="watermark" href="https://github.com/arjc" rel="noopener noreferrer" target="_blank">
-        arjun liji 2026
-      </a>
       <p className='pt-10 text-white font-mono'>
         Click USB flap to play album, AUX to play song. Press headlights to toggle dimmer levels Rotate knob to control volume.
       </p>

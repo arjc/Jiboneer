@@ -78,6 +78,10 @@ body {
   outline-offset: 2px;
 }
 
+.screen-corner-controls {
+  display: contents;
+}
+
 .a {
   position: absolute;
 }
@@ -711,4 +715,25 @@ button:focus-visible,
 }
 .shape-shad{
   filter: drop-shadow(-1px 6px 30px rgba(255, 13, 0, 0.5));
+}
+
+:root:fullscreen .screen-corner-controls {
+  position: fixed;
+  z-index: 1000;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:root:fullscreen .light-mode-toggle,
+:root:fullscreen .watermark {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+}
+
+:root:fullscreen .light-mode-toggle {
+  transform: none;
 }
